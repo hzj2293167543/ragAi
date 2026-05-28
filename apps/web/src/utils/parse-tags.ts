@@ -1,6 +1,6 @@
 export function parseTags(value: string): string[] {
   return value
-    .split(',')
+    .split(",")
     .map((item) => item.trim())
-    .filter(Boolean)
+    .filter(Boolean);
 }
