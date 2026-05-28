@@ -5,3 +5,11 @@ pnpm-lock.yaml
 .DS_Store
 .tmp
 .cursor
+
+# 本地配置与密钥
+.env
+.env.*
+!.env.example
+
+# TypeScript 构建缓存
+*.tsbuildinfo
