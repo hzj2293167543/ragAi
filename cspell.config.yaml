@@ -12,6 +12,9 @@ words:
   - axios
   - langchain
   - openspec
+  - deepseek
+  - qdrant
+  - LCEL
   - demoable
   - DTO
   - pgvector

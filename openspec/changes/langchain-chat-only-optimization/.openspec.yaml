@@ -1,0 +1,7 @@
+name: langchain-chat-only-optimization
+schema: spec-driven
+status: draft
+owner: user
+summary: >
+  Optimize only the chat generation layer using LangChain while keeping
+  current retrieval, citations, and API contract unchanged.

@@ -19,7 +19,7 @@ describe("LlmAnswerService", () => {
 
   it("returns content from llm client", async () => {
     const service = new LlmAnswerService({
-      invoke: vi.fn().mockResolvedValue({ content: "真实 LLM 回答" }),
+      invoke: vi.fn().mockResolvedValue("真实 LLM 回答"),
     });
 
     const text = await service.generate("问题", sampleResults);
@@ -29,9 +29,16 @@ describe("LlmAnswerService", () => {
   it("returns empty string when key missing", async () => {
     process.env.LLM_API_KEY = "";
     const service = new LlmAnswerService({
-      invoke: vi.fn().mockResolvedValue({ content: "不应被调用" }),
+      invoke: vi.fn().mockResolvedValue("不应被调用"),
     });
     const text = await service.generate("问题", sampleResults);
     expect(text).toBe("");
+  });
+
+  it("throws when downstream chain fails", async () => {
+    const service = new LlmAnswerService({
+      invoke: vi.fn().mockRejectedValue(new Error("chain-fail")),
+    });
+    await expect(service.generate("问题", sampleResults)).rejects.toThrow("chain-fail");
   });
 });

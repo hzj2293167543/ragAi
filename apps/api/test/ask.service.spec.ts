@@ -27,5 +27,7 @@ describe("AskService", () => {
     const response = await service.ask("测试问题");
     expect(response.answer).toContain("根据知识库");
     expect(response.citations.length).toBe(1);
+    expect(response.traceMeta?.fallbackUsed).toBe(true);
+    expect(response.traceMeta?.fallbackReason).toContain("timeout");
   });
 });
