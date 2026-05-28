@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 
-import { askQuestion, createAsset, getAssets } from "./api/services";
+import { type AskStreamEvent, askQuestionStream } from "./api/ask-stream";
+import { createAsset, getAssets } from "./api/services";
 import { ErrorNotice } from "./components/error-notice";
 import { Alert } from "./components/ui/alert";
 import { Button } from "./components/ui/button";
@@ -10,6 +11,47 @@ import { Label } from "./components/ui/label";
 import { Textarea } from "./components/ui/textarea";
 import type { AskResponse, KnowledgeAsset } from "./types";
 import { parseTags } from "./utils/parse-tags";
+
+function createInitialAskResult(query: string): AskResponse {
+  return {
+    query,
+    answer: "",
+    citations: [],
+    retrieval: { query, results: [], hitCount: 0 },
+    rerank: { used: false, fallbackUsed: false },
+    grounding: {
+      isGrounded: true,
+      warnings: [],
+      supportedPhrases: [],
+      missingPhrases: [],
+    },
+    execution: { llmUsed: false, fallbackUsed: true },
+  };
+}
+
+function applyStreamEvent(prev: AskResponse, event: AskStreamEvent): AskResponse {
+  if (event.event === "retrieval") {
+    return {
+      ...prev,
+      citations: event.data.citations,
+      retrieval: event.data.retrieval,
+    };
+  }
+  if (event.event === "rerank") {
+    return {
+      ...prev,
+      rerank: event.data.rerank,
+      retrieval: { ...prev.retrieval, results: event.data.results },
+    };
+  }
+  if (event.event === "answer") {
+    return { ...prev, answer: prev.answer + event.data.delta };
+  }
+  if (event.event === "done") {
+    return event.data;
+  }
+  return prev;
+}
 
 export function App() {
   const [assets, setAssets] = useState<KnowledgeAsset[]>([]);
@@ -61,14 +103,17 @@ export function App() {
 
   async function onAsk(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!query.trim()) {
+    const trimmedQuery = query.trim();
+    if (!trimmedQuery) {
       return;
     }
     setAsking(true);
     setAskError(null);
+    setAskResult(createInitialAskResult(trimmedQuery));
     try {
-      const data = await askQuestion(query.trim());
-      setAskResult(data);
+      await askQuestionStream(trimmedQuery, (event) => {
+        setAskResult((prev) => (prev ? applyStreamEvent(prev, event) : prev));
+      });
     } catch (e) {
       setAskError((e as Error).message);
       setAskResult(null);
@@ -78,6 +123,23 @@ export function App() {
   }
 
   const assetCountText = useMemo(() => `资产数量：${assets.length}`, [assets.length]);
+
+  const waitingRerank = useMemo(() => {
+    if (!asking || !askResult || askResult.answer) {
+      return false;
+    }
+    if (askResult.retrieval.hitCount === 0) {
+      return false;
+    }
+    return askResult.rerank.latencyMs === undefined && !askResult.rerank.fallbackReason;
+  }, [asking, askResult]);
+
+  const waitingGenerate = useMemo(() => {
+    if (!asking || !askResult || askResult.answer || waitingRerank) {
+      return false;
+    }
+    return askResult.retrieval.hitCount > 0;
+  }, [asking, askResult, waitingRerank]);
 
   return (
     <main className="layout space-y-4">
@@ -180,20 +242,33 @@ export function App() {
                   />
                 </div>
                 <Button type="submit" className="w-full" disabled={asking}>
-                  {asking ? "检索中..." : "提交问题"}
+                  {asking ? "生成中..." : "提交问题"}
                 </Button>
               </form>
 
               {askError ? <Alert variant="destructive">{askError}</Alert> : null}
 
-              {asking ? (
-                <Alert>正在生成回答，请稍候...</Alert>
-              ) : askResult ? (
+              {asking && askResult && askResult.retrieval.hitCount === 0 && !askResult.answer ? (
+                <Alert>正在检索…</Alert>
+              ) : null}
+
+              {waitingRerank ? (
+                <Alert>正在重排…（LLM 对 Top3 打分，通常需数秒；完成后才开始流式生成答案）</Alert>
+              ) : null}
+
+              {waitingGenerate ? <Alert>正在生成回答…</Alert> : null}
+
+              {askResult ? (
                 <div className="space-y-3">
                   <div>
-                    <h3 className="text-sm font-semibold text-gray-900">答案</h3>
+                    <div className="flex items-center gap-2">
+                      <h3 className="text-sm font-semibold text-gray-900">答案</h3>
+                      {waitingGenerate ? (
+                        <span className="text-xs text-gray-500">流式生成中…</span>
+                      ) : null}
+                    </div>
                     <p className="mt-1 whitespace-pre-wrap text-sm text-gray-700">
-                      {askResult.answer}
+                      {askResult.answer || (asking ? "…" : "")}
                     </p>
                     {!askResult.grounding.isGrounded && askResult.grounding.warnings.length > 0 ? (
                       <Alert className="mt-2" variant="destructive">
@@ -217,11 +292,11 @@ export function App() {
                           <p className="text-sm font-semibold text-gray-900">{result.title}</p>
                           <p className="mt-1 text-sm text-gray-600">{result.snippet}</p>
                           <p className="mt-1 text-xs text-gray-500">
-                            retrieval: {result.score}
+                            检索相似度：{result.score}
                             {result.rerankScore !== undefined
-                              ? ` · rerank: ${result.rerankScore}`
+                              ? ` · 重排相似度：${result.rerankScore}`
                               : ""}{" "}
-                            · 命中: {result.matchReasons.join("/") || "无"} · 词:{" "}
+                            · 命中：{result.matchReasons.join("/") || "无"} · 词：{" "}
                             {result.matchedTerms.join(", ") || "无"}
                           </p>
                         </li>
@@ -250,19 +325,31 @@ export function App() {
                     <p className="mt-1 text-gray-700">{askResult.query}</p>
                   </div>
                   <div className="rounded-md border border-gray-200 p-3">
-                    <p className="font-medium text-gray-900">Step 2 · Retrieval</p>
+                    <p className="font-medium text-gray-900">Step 2 · 检索</p>
                     <p className="mt-1 text-gray-700">
                       初检命中 {askResult.retrieval.hitCount} 条（规则检索 Top3）
                     </p>
+                    <ul className="mt-2 space-y-1 text-gray-600">
+                      {askResult.retrieval.results.map((item) => (
+                        <li key={item.assetId}>
+                          {item.title} · 检索相似度 {item.score}
+                        </li>
+                      ))}
+                      {askResult.retrieval.results.length === 0 ? <li>无候选</li> : null}
+                    </ul>
                   </div>
                   <div className="rounded-md border border-gray-200 p-3">
-                    <p className="font-medium text-gray-900">Step 3 · Rerank</p>
-                    <p className="mt-1 text-gray-700">
-                      LLM 重排: {askResult.rerank.used ? "已执行" : "未执行（回退检索分）"}
-                      {askResult.rerank.latencyMs !== undefined
-                        ? ` · ${askResult.rerank.latencyMs}ms`
-                        : ""}
-                    </p>
+                    <p className="font-medium text-gray-900">Step 3 · 重排（相似度）</p>
+                    {waitingRerank ? (
+                      <p className="mt-1 text-amber-700">正在重排…（等待 LLM 对候选打分）</p>
+                    ) : (
+                      <p className="mt-1 text-gray-700">
+                        LLM 重排: {askResult.rerank.used ? "已执行" : "未执行（回退检索分）"}
+                        {askResult.rerank.latencyMs !== undefined
+                          ? ` · ${askResult.rerank.latencyMs}ms`
+                          : ""}
+                      </p>
+                    )}
                     {askResult.rerank.fallbackReason ? (
                       <p className="mt-1 text-xs text-amber-700">
                         重排回退原因: {askResult.rerank.fallbackReason}
@@ -271,8 +358,10 @@ export function App() {
                     <ul className="mt-2 space-y-1 text-gray-600">
                       {askResult.retrieval.results.map((item) => (
                         <li key={item.assetId}>
-                          {item.title} · retrieval {item.score}
-                          {item.rerankScore !== undefined ? ` → rerank ${item.rerankScore}` : ""}
+                          {item.title} · 检索相似度 {item.score}
+                          {item.rerankScore !== undefined
+                            ? ` → 重排相似度 ${item.rerankScore}`
+                            : ""}
                         </li>
                       ))}
                       {askResult.retrieval.results.length === 0 ? <li>无候选</li> : null}

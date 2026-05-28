@@ -17,7 +17,11 @@ words:
   - pgvector
   - qdrant
   - rerank
+  - reranked
+  - reranks
   - shadcn
+  - STOPWORDS
+  - xyzabc
   - supertest
   - topk
 ignorePaths:

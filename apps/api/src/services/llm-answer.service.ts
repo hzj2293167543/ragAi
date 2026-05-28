@@ -13,6 +13,7 @@ export interface LlmChainInput {
 
 export interface LlmChain {
   invoke(input: LlmChainInput): Promise<string>;
+  stream(input: LlmChainInput): AsyncGenerator<string>;
 }
 
 function normalizeBaseUrl(url?: string): string | undefined {
@@ -39,7 +40,18 @@ function createDefaultChain(): LlmChain {
   });
   const parser = new StringOutputParser();
   const modelRunnable = asPipeInput<Parameters<typeof prompt.pipe>[0]>(model);
-  return prompt.pipe(modelRunnable).pipe(parser);
+  const chain = prompt.pipe(modelRunnable).pipe(parser);
+  return {
+    invoke: (input) => chain.invoke(input),
+    stream: async function* (input) {
+      const stream = await chain.stream(input);
+      for await (const chunk of stream) {
+        if (typeof chunk === "string" && chunk.length > 0) {
+          yield chunk;
+        }
+      }
+    },
+  };
 }
 
 @Injectable()
@@ -82,6 +94,29 @@ export class LlmAnswerService {
       return text.trim();
     } catch (error) {
       this.logger.warn(`LLM 调用失败：${(error as Error).message}`);
+      throw error;
+    }
+  }
+
+  async *generateStream(query: string, results: SearchResult[]): AsyncGenerator<string> {
+    if (!process.env.LLM_API_KEY) {
+      return;
+    }
+
+    const context = results
+      .map((item, index) => {
+        const rankScore = item.rerankScore ?? item.score;
+        return `[${index + 1}] ${item.title} (rerank: ${rankScore}, retrieval: ${item.score})\n${item.snippet}`;
+      })
+      .join("\n\n");
+
+    try {
+      yield* this.chain.stream({
+        query,
+        context: context || "（无命中知识）",
+      });
+    } catch (error) {
+      this.logger.warn(`LLM 流式调用失败：${(error as Error).message}`);
       throw error;
     }
   }

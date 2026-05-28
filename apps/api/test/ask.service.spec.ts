@@ -29,6 +29,10 @@ describe("AskService", () => {
     };
     const llmAnswerService = {
       generate: vi.fn().mockRejectedValue(new Error("timeout")),
+      generateStream: async function* () {
+        yield "";
+        throw new Error("timeout");
+      },
     };
 
     const service = new AskService(
@@ -55,6 +59,9 @@ describe("AskService", () => {
     };
     const llmAnswerService = {
       generate: vi.fn().mockResolvedValue("这是片段的详细说明"),
+      generateStream: async function* () {
+        yield "这是片段的详细说明";
+      },
     };
 
     const service = new AskService(
