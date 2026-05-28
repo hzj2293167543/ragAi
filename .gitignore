@@ -1,15 +1,15 @@
-node_modules
-dist
-coverage
+**/node_modules/
+**/dist/
+**/coverage/
 pnpm-lock.yaml
-.DS_Store
+**/.DS_Store
 .tmp
 .cursor
 
-# 本地配置与密钥
-.env
-.env.*
-!.env.example
+# 本地配置与密钥（任意子目录）
+**/.env
+**/.env.*
+!**/.env.example
 
-# TypeScript 构建缓存
-*.tsbuildinfo
+# TypeScript 构建缓存（任意子目录）
+**/*.tsbuildinfo
