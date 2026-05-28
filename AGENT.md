@@ -43,3 +43,12 @@
   - 向量库接入改造思路。
   - 多租户改造思路。
   - ToB 上线风险与关注点。
+
+## OpenSpec 与 Superpowers 执行约束
+- 执行任何 `/openspec-*` 指令时，必须先按 superpowers 流程执行。
+- 默认顺序：
+  1. `using-superpowers`（会话入口与技能检查）
+  2. 对应 OpenSpec 技能（如 `openspec-apply-change` / `openspec-archive-change`）
+  3. 实施阶段优先使用 `executing-plans` 或 `subagent-driven-development`
+- 除非用户明确要求跳过，否则不得绕过 superpowers 工作流直接执行。
+- 每次执行前需在对话中明确当前使用的 change 名称与执行技能。

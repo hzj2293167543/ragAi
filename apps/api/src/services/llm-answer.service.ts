@@ -7,12 +7,21 @@ export interface LlmClient {
   invoke(input: string): Promise<{ content?: unknown }>;
 }
 
+function normalizeBaseUrl(url?: string): string | undefined {
+  if (!url) {
+    return undefined;
+  }
+  return url.replace(/\/chat\/completions\/?$/u, "");
+}
+
 function createDefaultClient(): LlmClient {
+  const baseURL = normalizeBaseUrl(process.env.LLM_BASE_URL ?? process.env.LLM_CHAT_URL);
+
   return new ChatOpenAI({
     model: process.env.LLM_MODEL ?? "glm-4-flash",
     apiKey: process.env.LLM_API_KEY,
     configuration: {
-      baseURL: process.env.LLM_CHAT_URL,
+      baseURL,
     },
     timeout: Number(process.env.LLM_TIMEOUT_MS ?? 10000),
   });

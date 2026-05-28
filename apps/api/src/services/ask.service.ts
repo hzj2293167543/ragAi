@@ -29,15 +29,13 @@ export class AskService {
             .slice(0, 220)}。`;
 
     let answer = fallbackAnswer;
-    if (results.length > 0) {
-      try {
-        const llmAnswer = await this.llmAnswerService.generate(query, results);
-        if (llmAnswer) {
-          answer = llmAnswer;
-        }
-      } catch (error) {
-        this.logger.warn(`LLM 回答失败，已回退 mock：${(error as Error).message}`);
+    try {
+      const llmAnswer = await this.llmAnswerService.generate(query, results);
+      if (llmAnswer) {
+        answer = llmAnswer;
       }
+    } catch (error) {
+      this.logger.warn(`LLM 回答失败，已回退 mock：${(error as Error).message}`);
     }
 
     return {

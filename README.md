@@ -53,10 +53,20 @@ pnpm commit
 
 - `LLM_MODEL`
 - `LLM_API_KEY`
-- `LLM_CHAT_URL`
+- `LLM_BASE_URL`（推荐，填服务根地址）
+- `LLM_CHAT_URL`（兼容旧字段）
 - `LLM_TIMEOUT_MS`
 
 默认实现使用 LangChain 调用 GLM。若 LLM 调用失败或未配置 key，系统会自动回退到 mock 回答，保证 demo 可用。
+
+DeepSeek 适配示例：
+
+```env
+LLM_MODEL=deepseek-chat
+LLM_API_KEY=your_deepseek_key
+LLM_BASE_URL=https://api.deepseek.com/v1
+LLM_TIMEOUT_MS=10000
+```
 
 ## 技术取舍说明
 

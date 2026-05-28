@@ -3,11 +3,9 @@
   "private": true,
   "version": "0.1.0",
   "packageManager": "pnpm@10.11.1",
-  "workspaces": [
-    "apps/*"
-  ],
+  "workspaces": ["apps/*"],
   "scripts": {
-    "dev": "pnpm -C apps/api dev & pnpm -C apps/web dev",
+    "dev": "pnpm -r --parallel --filter @app/api --filter @app/web dev",
     "dev:api": "pnpm -C apps/api dev",
     "dev:web": "pnpm -C apps/web dev",
     "build": "pnpm -r build",
@@ -38,9 +36,7 @@
     }
   },
   "lint-staged": {
-    "*.{ts,tsx,js,jsx,json,md,yml,yaml}": [
-      "biome check --write"
-    ]
+    "*.{ts,tsx,js,jsx,json,md,yml,yaml}": ["biome check --write"]
   },
   "volta": {
     "node": "22.15.0",
