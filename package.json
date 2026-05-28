@@ -1,0 +1,49 @@
+{
+  "name": "knowledge-workbench-demo",
+  "private": true,
+  "version": "0.1.0",
+  "packageManager": "pnpm@10.11.1",
+  "workspaces": [
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "pnpm -C apps/api dev & pnpm -C apps/web dev",
+    "dev:api": "pnpm -C apps/api dev",
+    "dev:web": "pnpm -C apps/web dev",
+    "build": "pnpm -r build",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r test",
+    "lint": "pnpm -r lint",
+    "format": "pnpm -r format",
+    "check": "pnpm -r check",
+    "spellcheck": "cspell \"**/*.{md,ts,tsx,json,yml,yaml}\" --no-progress --gitignore",
+    "spellcheck:collect": "node scripts/collect-cspell-words.cjs",
+    "spellcheck:apply": "node scripts/apply-cspell-words.cjs",
+    "prepare": "husky",
+    "commit": "cz"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^1.9.4",
+    "@commitlint/cli": "^19.8.0",
+    "@commitlint/config-conventional": "^19.8.0",
+    "commitizen": "^4.3.1",
+    "cspell": "^8.19.3",
+    "cz-git": "^1.11.0",
+    "husky": "^9.1.7",
+    "lint-staged": "^15.5.2"
+  },
+  "config": {
+    "commitizen": {
+      "path": "node_modules/cz-git"
+    }
+  },
+  "lint-staged": {
+    "*.{ts,tsx,js,jsx,json,md,yml,yaml}": [
+      "biome check --write"
+    ]
+  },
+  "volta": {
+    "node": "22.15.0",
+    "pnpm": "10.11.1"
+  }
+}

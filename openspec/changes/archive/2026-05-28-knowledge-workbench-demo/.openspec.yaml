@@ -1,0 +1,7 @@
+name: knowledge-workbench-demo
+schema: spec-driven
+status: draft
+owner: user
+summary: >
+  Build a local prototype for a knowledge-asset QA workbench with
+  React 19 frontend and NestJS backend, using JSON mock storage.
