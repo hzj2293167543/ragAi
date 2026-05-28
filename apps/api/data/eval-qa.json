@@ -1,0 +1,22 @@
+[
+  {
+    "query": "AIOS 支持哪些能力",
+    "expectedAssetIds": ["asset-1"],
+    "expectHit": true
+  },
+  {
+    "query": "数字资产知识库是什么",
+    "expectedAssetIds": ["asset-2"],
+    "expectHit": true
+  },
+  {
+    "query": "请问 Agent 工作流需要哪些控制",
+    "expectedAssetIds": ["asset-3"],
+    "expectHit": true
+  },
+  {
+    "query": "xyzabc 完全不相关",
+    "expectedAssetIds": [],
+    "expectHit": false
+  }
+]

@@ -68,7 +68,10 @@ export class LlmAnswerService {
     }
 
     const context = results
-      .map((item, index) => `[${index + 1}] ${item.title} (score: ${item.score})\n${item.snippet}`)
+      .map((item, index) => {
+        const rankScore = item.rerankScore ?? item.score;
+        return `[${index + 1}] ${item.title} (rerank: ${rankScore}, retrieval: ${item.score})\n${item.snippet}`;
+      })
       .join("\n\n");
 
     try {

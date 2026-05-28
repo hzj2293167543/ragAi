@@ -10,7 +10,7 @@
 
 ## 技术选型
 
-- 前端：React 19 + TypeScript + Vite + axios
+- 前端：React 19 + TypeScript + Vite + axios + TailwindCSS + shadcn/ui（最小接入）
 - 后端：NestJS + DTO 校验（class-validator）
 - 存储：JSON mock 文件（`apps/api/data/assets.json`）
 - 质量：Biome + cspell + Husky + lint-staged + commitlint + commitizen
@@ -59,7 +59,7 @@ pnpm commit
 
 默认实现使用 LangChain 调用 GLM。若 LLM 调用失败或未配置 key，系统会自动回退到 mock 回答，保证 demo 可用。
 
-本项目当前仅优化 Chat 生成层：保留现有检索、引用逻辑，不引入 embedding、向量库或数据库改造。`/ask` 在原字段基础上新增可选 `traceMeta`（用于调试与观测）。
+本项目当前仅优化 Chat 生成层：保留现有检索、引用逻辑，不引入 embedding、向量库或数据库改造。`/ask` 返回可解释结构：`retrieval`（命中证据）、`grounding`（回答支撑度）、`execution`（LLM/fallback 执行信息）。
 
 DeepSeek 适配示例：
 
@@ -75,6 +75,50 @@ LLM_TIMEOUT_MS=10000
 - 选择 JSON 作为存储：无需注册数据库，便于快速运行与演示。
 - 默认以 mock 答案兜底，同时支持可选接入真实 LLM，兼顾演示稳定与能力展示。
 - 不引入前端路由与 TanStack Query：降低复杂度，聚焦核心功能闭环。
+
+## RAG 离线评测
+
+在 `apps/api` 下执行：
+
+```bash
+pnpm -C apps/api eval:retrieval
+pnpm -C apps/api eval:rag
+```
+
+`eval:retrieval` 输出检索指标（Top3）：
+
+- `precision@3`：Top3 结果里相关资产占比（宏平均）
+- `recall@3`：相关资产被 Top3 召回的比例（宏平均）
+- `hit_expectation_accuracy`：是否命中与 `expectHit` 预期一致
+
+`eval:rag` 另外输出：
+
+- `grounding_pass_rate`：回答支撑度校验通过率
+- `fallback_rate`：fallback 触发比例
+
+评测样例见 `apps/api/data/eval-qa.json`（含 `expectedAssetIds`）。
+
+检索层已做中文优化：**问句尾缀剥离（是什么/请问等）+ 双向子串（query 含标题/标签）**，规则匹配面向 Demo 可解释性，不替代向量检索。
+
+## RAG 链路（当前）
+
+```text
+用户问题
+  → 规则检索 Top3（retrieval.score）
+  → LLM 重排打分（rerankScore，失败则回退 retrieval 顺序）
+  → LLM 生成答案（基于重排后的片段）
+  → Grounding 支撑度校验
+  → 返回 AskResponse（含 retrieval / rerank / execution / grounding）
+```
+
+重排由 `LlmRerankService` 一次调用输出 JSON 分数：`[{"assetId":"...","score":0-10}]`，再按 `rerankScore` 降序供生成与展示。
+
+## UI 完成度说明
+
+- 页面采用三栏信息架构（知识资产 / 问答 / Agent Trace），桌面清晰、窄屏可读。
+- 基础交互控件统一为 `shadcn/ui` 最小组件层（button/input/textarea/card/alert/label）。
+- 已覆盖关键状态：资产区 `loading/empty`，问答区 `idle/loading/error`，Trace 区 `empty/result`。
+- 视觉策略保持干净克制：中性灰阶、轻阴影、统一圆角与间距，补充必要 hover/focus/disabled 反馈。
 
 ## 未完成事项
 

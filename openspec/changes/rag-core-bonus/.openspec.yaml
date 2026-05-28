@@ -1,0 +1,7 @@
+name: rag-core-bonus
+schema: spec-driven
+status: draft
+owner: user
+summary: >
+  Upgrade /ask to an explainable RAG response with retrieval reasons,
+  grounding checks, stepwise trace UI, and minimal offline evaluation.

@@ -10,6 +10,8 @@ describe("LlmAnswerService", () => {
       title: "测试标题",
       snippet: "测试片段",
       score: 1,
+      matchReasons: ["content"],
+      matchedTerms: ["测试"],
     },
   ];
 

@@ -2,6 +2,12 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { askQuestion, createAsset, getAssets } from "./api/services";
 import { ErrorNotice } from "./components/error-notice";
+import { Alert } from "./components/ui/alert";
+import { Button } from "./components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "./components/ui/card";
+import { Input } from "./components/ui/input";
+import { Label } from "./components/ui/label";
+import { Textarea } from "./components/ui/textarea";
 import type { AskResponse, KnowledgeAsset } from "./types";
 import { parseTags } from "./utils/parse-tags";
 
@@ -9,7 +15,8 @@ export function App() {
   const [assets, setAssets] = useState<KnowledgeAsset[]>([]);
   const [loadingAssets, setLoadingAssets] = useState(false);
   const [asking, setAsking] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [assetsError, setAssetsError] = useState<string | null>(null);
+  const [askError, setAskError] = useState<string | null>(null);
   const [askResult, setAskResult] = useState<AskResponse | null>(null);
 
   const [title, setTitle] = useState("");
@@ -19,12 +26,12 @@ export function App() {
 
   const loadAssets = useCallback(async () => {
     setLoadingAssets(true);
-    setError(null);
+    setAssetsError(null);
     try {
       const data = await getAssets();
       setAssets(data);
     } catch (e) {
-      setError((e as Error).message);
+      setAssetsError((e as Error).message);
     } finally {
       setLoadingAssets(false);
     }
@@ -36,7 +43,7 @@ export function App() {
 
   async function onCreateAsset(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setError(null);
+    setAssetsError(null);
     try {
       await createAsset({
         title,
@@ -48,7 +55,7 @@ export function App() {
       setTags("");
       await loadAssets();
     } catch (e) {
-      setError((e as Error).message);
+      setAssetsError((e as Error).message);
     }
   }
 
@@ -58,12 +65,13 @@ export function App() {
       return;
     }
     setAsking(true);
-    setError(null);
+    setAskError(null);
     try {
       const data = await askQuestion(query.trim());
       setAskResult(data);
     } catch (e) {
-      setError((e as Error).message);
+      setAskError((e as Error).message);
+      setAskResult(null);
     } finally {
       setAsking(false);
     }
@@ -72,117 +80,238 @@ export function App() {
   const assetCountText = useMemo(() => `资产数量：${assets.length}`, [assets.length]);
 
   return (
-    <main className="layout">
-      <header className="header">
-        <h1>知识资产问答工作台</h1>
-        <span>{assetCountText}</span>
+    <main className="layout space-y-4">
+      <header className="header rounded-xl border border-gray-200 bg-white px-5 py-4 shadow-sm">
+        <div>
+          <h1 className="text-xl font-semibold text-gray-900">知识资产问答工作台</h1>
+          <p className="mt-1 text-sm text-gray-500">面向演示场景的最小 RAG 问答工作流</p>
+        </div>
+        <span className="rounded-md bg-gray-100 px-3 py-1 text-sm font-medium text-gray-700">
+          {assetCountText}
+        </span>
       </header>
 
-      <ErrorNotice message={error} />
+      <ErrorNotice message={assetsError ?? askError} />
 
-      <section className="grid">
-        <aside className="panel">
-          <h2>知识资产</h2>
-          <form onSubmit={onCreateAsset} className="stack">
-            <input
-              value={title}
-              onChange={(event) => setTitle(event.target.value)}
-              placeholder="Title"
-              required
-            />
-            <textarea
-              value={content}
-              onChange={(event) => setContent(event.target.value)}
-              placeholder="Content"
-              required
-              rows={3}
-            />
-            <input
-              value={tags}
-              onChange={(event) => setTags(event.target.value)}
-              placeholder="Tags（逗号分隔）"
-            />
-            <button type="submit">新增资产</button>
-          </form>
-          {loadingAssets ? (
-            <p>加载中...</p>
-          ) : assets.length === 0 ? (
-            <p>暂无资产</p>
-          ) : (
-            <ul className="stack">
-              {assets.map((asset) => (
-                <li key={asset.id} className="card">
-                  <strong>{asset.title}</strong>
-                  <p>{asset.content.slice(0, 80)}...</p>
-                  <small>{asset.tags.join(" / ")}</small>
-                </li>
-              ))}
-            </ul>
-          )}
+      <section className="grid gap-4 xl:grid-cols-3">
+        <aside>
+          <Card className="min-h-[420px]">
+            <CardHeader>
+              <CardTitle>知识资产</CardTitle>
+              <CardDescription>录入资产并用于后续检索问答。</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <form onSubmit={onCreateAsset} className="space-y-3">
+                <div className="space-y-1">
+                  <Label htmlFor="asset-title">标题</Label>
+                  <Input
+                    id="asset-title"
+                    value={title}
+                    onChange={(event) => setTitle(event.target.value)}
+                    placeholder="例如：AIOS 平台能力总览"
+                    required
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label htmlFor="asset-content">内容</Label>
+                  <Textarea
+                    id="asset-content"
+                    value={content}
+                    onChange={(event) => setContent(event.target.value)}
+                    placeholder="粘贴或输入知识内容摘要"
+                    required
+                    rows={4}
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label htmlFor="asset-tags">标签</Label>
+                  <Input
+                    id="asset-tags"
+                    value={tags}
+                    onChange={(event) => setTags(event.target.value)}
+                    placeholder="多个标签用逗号分隔"
+                  />
+                </div>
+                <Button type="submit" className="w-full">
+                  新增资产
+                </Button>
+              </form>
+
+              {loadingAssets ? (
+                <Alert>正在加载资产列表...</Alert>
+              ) : assets.length === 0 ? (
+                <Alert>暂无资产，先添加一条知识再发起问答。</Alert>
+              ) : (
+                <ul className="space-y-2">
+                  {assets.map((asset) => (
+                    <li
+                      key={asset.id}
+                      className="rounded-lg border border-gray-200 p-3 transition-colors hover:bg-gray-50"
+                    >
+                      <p className="text-sm font-semibold text-gray-900">{asset.title}</p>
+                      <p className="mt-1 text-sm text-gray-600">{asset.content.slice(0, 80)}...</p>
+                      <p className="mt-1 text-xs text-gray-500">
+                        {asset.tags.join(" / ") || "无标签"}
+                      </p>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </CardContent>
+          </Card>
         </aside>
 
-        <section className="panel">
-          <h2>问答</h2>
-          <form onSubmit={onAsk} className="stack">
-            <input
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder="请输入问题，如：AIOS 支持哪些能力？"
-              required
-            />
-            <button type="submit" disabled={asking}>
-              {asking ? "检索中..." : "提交问题"}
-            </button>
-          </form>
+        <section>
+          <Card className="min-h-[420px]">
+            <CardHeader>
+              <CardTitle>问答</CardTitle>
+              <CardDescription>输入问题后返回答案、引用与检索结果。</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <form onSubmit={onAsk} className="space-y-3">
+                <div className="space-y-1">
+                  <Label htmlFor="ask-query">问题</Label>
+                  <Input
+                    id="ask-query"
+                    value={query}
+                    onChange={(event) => setQuery(event.target.value)}
+                    placeholder="请输入问题，如：AIOS 支持哪些能力？"
+                    required
+                  />
+                </div>
+                <Button type="submit" className="w-full" disabled={asking}>
+                  {asking ? "检索中..." : "提交问题"}
+                </Button>
+              </form>
 
-          {askResult ? (
-            <div className="stack">
-              <h3>答案</h3>
-              <p>{askResult.answer}</p>
-              <h3>引用</h3>
-              <ul>
-                {askResult.citations.map((citation) => (
-                  <li key={citation.assetId}>{citation.title}</li>
-                ))}
-              </ul>
-              <h3>Top3 检索结果</h3>
-              <ul className="stack">
-                {askResult.results.map((result) => (
-                  <li key={result.assetId} className="card">
-                    <strong>{result.title}</strong>
-                    <p>{result.snippet}</p>
-                    <small>score: {result.score}</small>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ) : (
-            <p>提交问题后将在这里展示答案与引用。</p>
-          )}
+              {askError ? <Alert variant="destructive">{askError}</Alert> : null}
+
+              {asking ? (
+                <Alert>正在生成回答，请稍候...</Alert>
+              ) : askResult ? (
+                <div className="space-y-3">
+                  <div>
+                    <h3 className="text-sm font-semibold text-gray-900">答案</h3>
+                    <p className="mt-1 whitespace-pre-wrap text-sm text-gray-700">
+                      {askResult.answer}
+                    </p>
+                    {!askResult.grounding.isGrounded && askResult.grounding.warnings.length > 0 ? (
+                      <Alert className="mt-2" variant="destructive">
+                        {askResult.grounding.warnings.join("；")}
+                      </Alert>
+                    ) : null}
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-semibold text-gray-900">引用</h3>
+                    <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-gray-700">
+                      {askResult.citations.map((citation) => (
+                        <li key={citation.assetId}>{citation.title}</li>
+                      ))}
+                    </ul>
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-semibold text-gray-900">Top3 检索结果</h3>
+                    <ul className="mt-2 space-y-2">
+                      {askResult.retrieval.results.map((result) => (
+                        <li key={result.assetId} className="rounded-lg border border-gray-200 p-3">
+                          <p className="text-sm font-semibold text-gray-900">{result.title}</p>
+                          <p className="mt-1 text-sm text-gray-600">{result.snippet}</p>
+                          <p className="mt-1 text-xs text-gray-500">
+                            retrieval: {result.score}
+                            {result.rerankScore !== undefined
+                              ? ` · rerank: ${result.rerankScore}`
+                              : ""}{" "}
+                            · 命中: {result.matchReasons.join("/") || "无"} · 词:{" "}
+                            {result.matchedTerms.join(", ") || "无"}
+                          </p>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                </div>
+              ) : (
+                <Alert>提交问题后，将在此展示答案与引用结果。</Alert>
+              )}
+            </CardContent>
+          </Card>
         </section>
 
-        <aside className="panel">
-          <h2>Agent Trace</h2>
-          {askResult ? (
-            <div className="stack">
-              <p>
-                <strong>Query:</strong> {askResult.query}
-              </p>
-              <p>
-                <strong>Retrieved Assets:</strong>{" "}
-                {askResult.results.map((item) => item.title).join("、") || "无"}
-              </p>
-              <p>
-                <strong>Scores:</strong>{" "}
-                {askResult.results.map((item) => `${item.title}:${item.score}`).join(" | ") || "无"}
-              </p>
-              <p>
-                <strong>Final Answer:</strong> {askResult.answer}
-              </p>
-            </div>
-          ) : (
-            <p>暂无 Trace 数据。</p>
-          )}
+        <aside>
+          <Card className="min-h-[420px]">
+            <CardHeader>
+              <CardTitle>Agent Trace</CardTitle>
+              <CardDescription>展示检索与生成过程中的关键信息。</CardDescription>
+            </CardHeader>
+            <CardContent>
+              {askResult ? (
+                <div className="space-y-3 text-sm">
+                  <div className="rounded-md border border-gray-200 p-3">
+                    <p className="font-medium text-gray-900">Step 1 · Query</p>
+                    <p className="mt-1 text-gray-700">{askResult.query}</p>
+                  </div>
+                  <div className="rounded-md border border-gray-200 p-3">
+                    <p className="font-medium text-gray-900">Step 2 · Retrieval</p>
+                    <p className="mt-1 text-gray-700">
+                      初检命中 {askResult.retrieval.hitCount} 条（规则检索 Top3）
+                    </p>
+                  </div>
+                  <div className="rounded-md border border-gray-200 p-3">
+                    <p className="font-medium text-gray-900">Step 3 · Rerank</p>
+                    <p className="mt-1 text-gray-700">
+                      LLM 重排: {askResult.rerank.used ? "已执行" : "未执行（回退检索分）"}
+                      {askResult.rerank.latencyMs !== undefined
+                        ? ` · ${askResult.rerank.latencyMs}ms`
+                        : ""}
+                    </p>
+                    {askResult.rerank.fallbackReason ? (
+                      <p className="mt-1 text-xs text-amber-700">
+                        重排回退原因: {askResult.rerank.fallbackReason}
+                      </p>
+                    ) : null}
+                    <ul className="mt-2 space-y-1 text-gray-600">
+                      {askResult.retrieval.results.map((item) => (
+                        <li key={item.assetId}>
+                          {item.title} · retrieval {item.score}
+                          {item.rerankScore !== undefined ? ` → rerank ${item.rerankScore}` : ""}
+                        </li>
+                      ))}
+                      {askResult.retrieval.results.length === 0 ? <li>无候选</li> : null}
+                    </ul>
+                  </div>
+                  <div className="rounded-md border border-gray-200 p-3">
+                    <p className="font-medium text-gray-900">Step 4 · Generation</p>
+                    <p className="mt-1 text-gray-700">
+                      LLM: {askResult.execution.llmUsed ? "已使用" : "未使用"} · Fallback:{" "}
+                      {askResult.execution.fallbackUsed ? "是" : "否"}
+                    </p>
+                    {askResult.execution.fallbackReason ? (
+                      <p className="mt-1 text-xs text-gray-500">
+                        原因: {askResult.execution.fallbackReason}
+                      </p>
+                    ) : null}
+                    {askResult.execution.llmLatencyMs !== undefined ? (
+                      <p className="mt-1 text-xs text-gray-500">
+                        耗时: {askResult.execution.llmLatencyMs}ms
+                      </p>
+                    ) : null}
+                  </div>
+                  <div className="rounded-md border border-gray-200 p-3">
+                    <p className="font-medium text-gray-900">Step 5 · Grounding</p>
+                    <p className="mt-1 text-gray-700">
+                      判定: {askResult.grounding.isGrounded ? "通过" : "需复核"}
+                    </p>
+                    {askResult.grounding.warnings.length > 0 ? (
+                      <p className="mt-1 text-xs text-amber-700">
+                        {askResult.grounding.warnings.join("；")}
+                      </p>
+                    ) : null}
+                  </div>
+                </div>
+              ) : (
+                <Alert>暂无 Trace 数据，提交问题后自动生成。</Alert>
+              )}
+            </CardContent>
+          </Card>
         </aside>
       </section>
     </main>

@@ -1,11 +1,13 @@
+import { Alert } from "./ui/alert";
+
 interface ErrorNoticeProps {
-  message: string | null
+  message: string | null;
 }
 
 export function ErrorNotice({ message }: ErrorNoticeProps) {
   if (!message) {
-    return null
+    return null;
   }
 
-  return <div className='error-notice'>{message}</div>
+  return <Alert variant="destructive">{message}</Alert>;
 }

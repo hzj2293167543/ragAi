@@ -9,6 +9,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:api": "vitest run test/app.e2e.spec.ts",
+    "eval:rag": "tsx scripts/eval-rag.ts",
+    "eval:retrieval": "tsx scripts/eval-retrieval.ts",
     "lint": "biome check src test",
     "format": "biome format --write src test",
     "check": "biome check src test"

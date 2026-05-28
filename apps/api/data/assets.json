@@ -1,5 +1,26 @@
 [
   {
+    "id": "a7343737-964f-44a9-a933-3cb3efc11b06",
+    "title": "test",
+    "content": "tt",
+    "tags": ["tt"],
+    "createdAt": "2026-05-28T12:17:17.160Z"
+  },
+  {
+    "id": "9ddd8e3c-a3dd-4834-a390-dae00bd87abb",
+    "title": "test",
+    "content": "test",
+    "tags": ["test"],
+    "createdAt": "2026-05-28T11:50:46.875Z"
+  },
+  {
+    "id": "d29eda08-0770-4125-9fc7-033f28eeb762",
+    "title": "test",
+    "content": "test",
+    "tags": ["1"],
+    "createdAt": "2026-05-28T11:50:16.788Z"
+  },
+  {
     "id": "asset-1",
     "title": "AIOS 平台介绍",
     "content": "AIOS 是一个面向企业的智能体操作平台，支持知识库、工具调用、工作流编排和多智能体协作。",

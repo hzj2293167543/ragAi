@@ -1,23 +1,24 @@
-version: '0.2'
+version: "0.2"
 language: en,zh-CN
 words:
-  - AIOS
   - Aidemo
-  - shadcn
-  - supertest
-  - lintstaged
-  - commitlint
-  - commitizen
-  - biome
+  - AIOS
   - axios
-  - langchain
-  - openspec
+  - biome
+  - commitizen
+  - commitlint
   - deepseek
-  - qdrant
-  - LCEL
   - demoable
   - DTO
+  - langchain
+  - LCEL
+  - lintstaged
+  - openspec
   - pgvector
+  - qdrant
+  - rerank
+  - shadcn
+  - supertest
   - topk
 ignorePaths:
   - node_modules

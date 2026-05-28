@@ -1,0 +1,7 @@
+name: ui-product-polish
+schema: spec-driven
+status: draft
+owner: user
+summary: >
+  Polish the web UI to reach baseline product readiness with clear hierarchy,
+  robust states, and clean, restrained visual quality.

@@ -6,14 +6,45 @@ export interface KnowledgeAsset {
   createdAt: string;
 }
 
+export type MatchReason = "title" | "tag" | "content";
+
 export interface SearchResult {
   assetId: string;
   title: string;
   snippet: string;
   score: number;
+  rerankScore?: number;
+  matchReasons: MatchReason[];
+  matchedTerms: string[];
 }
 
-export interface ChatTraceMeta {
+export interface AskRerank {
+  used: boolean;
+  fallbackUsed: boolean;
+  fallbackReason?: string;
+  latencyMs?: number;
+}
+
+export interface AskCitation {
+  assetId: string;
+  title: string;
+  snippet: string;
+}
+
+export interface AskRetrieval {
+  query: string;
+  results: SearchResult[];
+  hitCount: number;
+}
+
+export interface AskGrounding {
+  isGrounded: boolean;
+  warnings: string[];
+  supportedPhrases: string[];
+  missingPhrases: string[];
+}
+
+export interface AskExecution {
   llmUsed: boolean;
   fallbackUsed: boolean;
   fallbackReason?: string;
@@ -23,8 +54,10 @@ export interface ChatTraceMeta {
 
 export interface AskResponse {
   query: string;
-  results: SearchResult[];
   answer: string;
-  citations: Array<{ assetId: string; title: string }>;
-  traceMeta?: ChatTraceMeta;
+  citations: AskCitation[];
+  retrieval: AskRetrieval;
+  rerank: AskRerank;
+  grounding: AskGrounding;
+  execution: AskExecution;
 }
