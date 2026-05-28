@@ -4,6 +4,7 @@ import { ChatOpenAI } from "@langchain/openai";
 import { Injectable, Logger } from "@nestjs/common";
 
 import type { SearchResult } from "../types.js";
+import { asPipeInput } from "../utils/langchain-typing.js";
 
 export interface LlmChainInput {
   query: string;
@@ -37,7 +38,8 @@ function createDefaultChain(): LlmChain {
     timeout: Number(process.env.LLM_TIMEOUT_MS ?? 10000),
   });
   const parser = new StringOutputParser();
-  return prompt.pipe(model).pipe(parser);
+  const modelRunnable = asPipeInput<Parameters<typeof prompt.pipe>[0]>(model);
+  return prompt.pipe(modelRunnable).pipe(parser);
 }
 
 @Injectable()
@@ -47,6 +49,16 @@ export class LlmAnswerService {
 
   constructor(chain?: LlmChain) {
     this.chain = chain ?? createDefaultChain();
+    const model = process.env.LLM_MODEL ?? "glm-4-flash";
+    const baseURL = normalizeBaseUrl(process.env.LLM_BASE_URL ?? process.env.LLM_CHAT_URL);
+    const hasApiKey = Boolean(process.env.LLM_API_KEY);
+
+    this.logger.log(
+      `LLM_CONFIG model=${model} baseURL=${baseURL ?? "undefined"} apiKeyConfigured=${hasApiKey}`,
+    );
+    if (!hasApiKey) {
+      this.logger.warn("LLM_API_KEY 未配置，当前将默认使用 mock 回退。");
+    }
   }
 
   async generate(query: string, results: SearchResult[]): Promise<string> {

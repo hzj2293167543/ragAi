@@ -59,7 +59,7 @@ pnpm commit
 
 默认实现使用 LangChain 调用 GLM。若 LLM 调用失败或未配置 key，系统会自动回退到 mock 回答，保证 demo 可用。
 
-本项目当前仅优化 Chat 生成层：保留现有检索、引用和 `/ask` 契约，不引入 embedding、向量库或数据库改造。
+本项目当前仅优化 Chat 生成层：保留现有检索、引用逻辑，不引入 embedding、向量库或数据库改造。`/ask` 在原字段基础上新增可选 `traceMeta`（用于调试与观测）。
 
 DeepSeek 适配示例：
 

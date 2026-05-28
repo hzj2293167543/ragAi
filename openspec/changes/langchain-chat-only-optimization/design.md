@@ -10,7 +10,7 @@
 2. 将 `query + results` 传入 `LlmAnswerService.generate()`。
 3. `LlmAnswerService` 使用 LangChain Chat 链生成答案文本。
 4. 失败时回退 mock 文案并记录 fallback 原因。
-5. 返回原有 `AskResponse`（query/results/answer/citations）。
+5. 返回 `AskResponse`（保留 query/results/answer/citations，并新增可选 `traceMeta`）。
 
 ## LangChain Scope
 - 使用 `ChatPromptTemplate` 组织系统提示与上下文注入。
@@ -20,7 +20,7 @@
 ## Error Handling
 - 缺失 `LLM_API_KEY`：跳过真实调用，直接 fallback。
 - 调用异常/超时：记录 `warn` 并 fallback，不返回 500。
-- 记录轻量 trace：`llmUsed`、`fallbackUsed`、`fallbackReason`、`llmLatencyMs`（可日志输出或响应扩展）。
+- 记录轻量 trace：`llmUsed`、`fallbackUsed`、`fallbackReason`、`llmLatencyMs`、`promptChars`（日志与响应可选字段）。
 
 ## Configuration
 - `LLM_MODEL`
