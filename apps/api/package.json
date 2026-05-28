@@ -7,18 +7,20 @@
     "build": "tsc -p tsconfig.build.json",
     "start": "node dist/main.js",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run test/app.e2e.spec.ts",
+    "test": "vitest run",
     "test:api": "vitest run test/app.e2e.spec.ts",
     "lint": "biome check src test",
     "format": "biome format --write src test",
     "check": "biome check src test"
   },
   "dependencies": {
+    "@langchain/openai": "^0.4.4",
     "@nestjs/common": "^11.0.8",
     "@nestjs/core": "^11.0.8",
     "@nestjs/platform-express": "^11.0.8",
     "class-transformer": "^0.5.1",
     "class-validator": "^0.14.2",
+    "dotenv": "^16.4.7",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2"
   },

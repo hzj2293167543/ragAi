@@ -1,0 +1,7 @@
+name: integrate-glm-langchain-a1
+schema: spec-driven
+status: draft
+owner: user
+summary: >
+  Integrate real LLM answering in AskService using LangChain with GLM,
+  keeping API contract unchanged and fallback to mock answer on failures.

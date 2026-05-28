@@ -47,10 +47,21 @@ pnpm spellcheck
 pnpm commit
 ```
 
+## 真实 AI 配置（可选）
+
+在 `apps/api/.env` 中配置以下变量：
+
+- `LLM_MODEL`
+- `LLM_API_KEY`
+- `LLM_CHAT_URL`
+- `LLM_TIMEOUT_MS`
+
+默认实现使用 LangChain 调用 GLM。若 LLM 调用失败或未配置 key，系统会自动回退到 mock 回答，保证 demo 可用。
+
 ## 技术取舍说明
 
 - 选择 JSON 作为存储：无需注册数据库，便于快速运行与演示。
-- 不接入真实 LLM：本次重点是“基于检索结果回答”的链路表达与可观测性。
+- 默认以 mock 答案兜底，同时支持可选接入真实 LLM，兼顾演示稳定与能力展示。
 - 不引入前端路由与 TanStack Query：降低复杂度，聚焦核心功能闭环。
 
 ## 未完成事项
